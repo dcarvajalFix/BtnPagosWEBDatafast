@@ -14,6 +14,8 @@
 const CARGADORES = [
     ['audit', () => require('./features/audit')],
     ['auth', () => require('./features/auth')],
+    ['catalog', () => require('./features/catalog')],
+    ['customers', () => require('./features/customers')],
     ['payment-link', () => require('./features/payment-link')],
     ['user-management', () => require('./features/user-management')],
     ['admin-panel', () => require('./features/admin-panel')],

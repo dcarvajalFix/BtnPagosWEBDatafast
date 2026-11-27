@@ -4,7 +4,7 @@
     const { el, api, formatearFecha } = Panel;
     const $ = (id) => document.getElementById(id);
     let pagina = 1;
-
+        
     const ACCIONES = {
         login_ok: 'Inicio de sesión',
         login_fallido: 'Intento de acceso fallido',
@@ -16,6 +16,15 @@
         usuario_rol: 'Cambio de rol',
         usuario_activado: 'Usuario activado',
         usuario_desactivado: 'Usuario desactivado',
+        sitio_creado: 'Sitio creado',
+        sitio_editado: 'Sitio editado',
+        sitio_activado: 'Sitio activado',
+        sitio_desactivado: 'Sitio desactivado',
+        servicio_creado: 'Servicio creado',
+        servicio_editado: 'Servicio editado',
+        servicio_activado: 'Servicio activado',
+        servicio_desactivado: 'Servicio desactivado',
+        cliente_editado: 'Datos de cliente corregidos',
         sesion_cerrada: 'Sesión cerrada a distancia',
         sesiones_cerradas: 'Varias sesiones cerradas',
         link_creado: 'Link de pago generado',

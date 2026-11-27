@@ -13,22 +13,24 @@
     GET  /verificar       -> confirma el resultado del pago
 */
 
+
 const express = require('express');
 
 const controller = require('./paymentLinkController');
 const { limitePago, limiteInterno } = require('../../core/middleware/rateLimit');
 const {
-    validar,
+    validar,  
     crearCheckoutSchema,
-} = require('../../core/validators/paymentValidators');
+} = require('../../core/validators/paymentValidators'); 
+
 const { anularOrdenSchema } = require('./anularSchema');
-const { crearLinkConCaducidadSchema } = require('./crearLinkSchema');
+const { validarCrearLink } = require('./crearLinkSchema');
 
 function crearRouter({ autorizarCrearLink, autorizarAnular }) {
     const router = express.Router();
 
     // --- Endpoints internos ---
-    router.post('/crear-link', limiteInterno, autorizarCrearLink, validar(crearLinkConCaducidadSchema), controller.crearLink);
+    router.post('/crear-link', limiteInterno, autorizarCrearLink, validarCrearLink, controller.crearLink);
     router.post('/anular', limiteInterno, autorizarAnular, validar(anularOrdenSchema), controller.anularPago);
 
     // --- Endpoints públicos (quien recibe el link) ---
@@ -37,6 +39,7 @@ function crearRouter({ autorizarCrearLink, autorizarAnular }) {
     router.get('/verificar', limitePago, controller.verificarPago);
 
     return router;
+    
 }
 
 module.exports = crearRouter;

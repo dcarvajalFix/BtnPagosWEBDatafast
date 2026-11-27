@@ -10,6 +10,10 @@ const PERMISOS = {
     'cuenta:password': 'Cambiar su propia contraseña',
     'cuenta:sesiones': 'Ver y cerrar sus propias sesiones abiertas',
     'link:crear': 'Generar links de pago',
+    'catalogo:ver': 'Ver el catálogo de sitios y servicios',
+    'catalogo:gestionar': 'Crear y editar sitios y servicios (precios, descripciones)',
+    'clientes:ver': 'Ver la lista de clientes y sus datos',
+    'clientes:gestionar': 'Corregir los datos de los clientes',
     'transacciones:ver': 'Ver todas las transacciones',
     'pago:anular': 'Anular / reembolsar pagos',
     'usuarios:gestionar': 'Crear, desactivar y resetear contraseñas de usuarios',
@@ -17,7 +21,7 @@ const PERMISOS = {
     'actividad:ver': 'Ver el registro de actividad del sistema',
 };
 
-const PERMISOS_EMPLEADO = ['cuenta:password', 'cuenta:sesiones', 'link:crear', 'transacciones:ver'];
+const PERMISOS_EMPLEADO = ['cuenta:password', 'cuenta:sesiones', 'link:crear', 'catalogo:ver', 'transacciones:ver'];
 
 const ROLES = {
     empleado: {

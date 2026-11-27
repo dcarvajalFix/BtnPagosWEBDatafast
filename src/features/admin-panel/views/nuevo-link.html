@@ -15,19 +15,37 @@
         <div class="tarjeta angosta">
             <h1>Generar link de pago</h1>
             <form id="formLink">
-                <div class="campo">
-                    <label for="monto">Monto (USD)</label>
-                    <input type="number" id="monto" min="0.01" step="0.01" max="5000" required>
+                <div class="campo oculto" id="campoOrigen">
+                    <label for="origen">¿Qué vas a cobrar?</label>
+                    <select id="origen">
+                        <option value="catalogo">Un servicio del catálogo</option>
+                        <option value="libre">Un monto libre</option>
+                    </select>
                 </div>
-                <div class="campo">
-                    <label for="descripcion">Descripción (opcional)</label>
-                    <input type="text" id="descripcion" maxlength="255" placeholder="Ej: Membresía mensual - Juan Pérez">
+
+                <div id="bloqueCatalogo" class="oculto">
+                    <div class="campo">
+                        <label for="servicio">Servicio</label>
+                        <select id="servicio"></select>
+                    </div>
+                    <div id="resumenServicio" class="resumen-servicio"></div>
+                </div>
+
+                <div id="bloqueLibre">
+                    <div class="campo">
+                        <label for="monto">Monto (USD)</label>
+                        <input type="number" id="monto" min="0.01" step="0.01" max="5000" required>
+                    </div>
+                    <div class="campo">
+                        <label for="descripcion">Descripción (opcional)</label>
+                        <input type="text" id="descripcion" maxlength="255" placeholder="Ej: Membresía mensual - Juan Pérez">
+                    </div>
                 </div>
                 
                 <div class="campo">
                     <label for="caducidad">Caducidad del link</label>
                     <select id="caducidad">
-                        <option value="">Predeterminada del sistema</option>
+                        <option value="" id="opcionCaducidadBase">Predeterminada del sistema</option>
                         <option value="15">15 minutos</option>
                         <option value="30">30 minutos</option>
                         <option value="60">1 hora</option>

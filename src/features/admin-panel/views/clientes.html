@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Clientes - Panel FixGroup</title>
+    <link rel="stylesheet" href="/css/panel.css">
+</head>
+<body>
+    <div id="nav"></div>
+    <main>
+        <div class="tarjeta">
+            <h1>Clientes</h1>
+            <p class="ayuda">Personas que llegaron al paso de pago. Se registran solas con los datos que escriben en el formulario; un formulario nuevo nunca pisa los datos ya guardados.</p>
+            <form id="formBuscar" class="consulta" style="margin-top:12px">
+                <input type="search" id="buscar" maxlength="80" placeholder="Buscar por nombre, cédula, correo o teléfono" autocomplete="off">
+                <button type="submit" class="secundario">Buscar</button>
+            </form>
+            <div id="mensaje" class="mensaje oculto"></div>
+            <div id="cargando" class="cargando">Cargando...</div>
+            <div id="vacio" class="cargando oculto">No hay clientes que mostrar.</div>
+            <div class="tabla-scroll">
+                <table id="tabla" class="oculto">
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Cédula</th>
+                            <th>Correo</th>
+                            <th>Teléfono</th>
+                            <th>Registrado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoTabla"></tbody>
+                </table>
+            </div>
+            <div id="paginacion" class="paginacion oculto">
+                <button type="button" id="btnAnterior" class="secundario">Anterior</button>
+                <span id="infoPagina"></span>
+                <button type="button" id="btnSiguiente" class="secundario">Siguiente</button>
+            </div>
+        </div>
+    </main>
+
+    <dialog id="dialogo">
+        <h2 id="dlgTitulo"></h2>
+        <div id="dlgCuerpo"></div>
+        <div id="dlgError" class="mensaje error oculto"></div>
+        <div class="pie">
+            <button type="button" id="dlgCancelar" class="secundario">Cancelar</button>
+            <button type="button" id="dlgConfirmar" class="primario">Confirmar</button>
+        </div>
+    </dialog>
+
+    <script src="/js/comun.js"></script>
+    <script src="/js/clientes.js"></script>
+</body>
+</html>

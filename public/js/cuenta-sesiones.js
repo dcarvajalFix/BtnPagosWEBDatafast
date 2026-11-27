@@ -9,7 +9,7 @@
         try {
             await api('/api/auth/sesiones/' + sesion.id, { method: 'DELETE' });
             Panel.mostrar($('mensaje'), 'ok', 'Sesión cerrada.');
-            await cargar();
+            await cargar(); 
         } catch (err) {
             if (err.estado !== 401) Panel.mostrar($('mensaje'), 'error', err.mensaje);
         }

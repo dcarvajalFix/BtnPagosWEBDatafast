@@ -94,8 +94,14 @@
     const ENLACES = [
         { href: '/panel', texto: 'Transacciones', permiso: 'transacciones:ver' },
         { href: '/panel/nuevo-link', texto: 'Generar link', permiso: 'link:crear' },
+        { href: '/panel/catalogo', texto: 'Catálogo', permiso: 'catalogo:ver' },
+        { href: '/panel/clientes', texto: 'Clientes', permiso: 'clientes:ver' },
         { href: '/panel/usuarios', texto: 'Usuarios', permiso: 'usuarios:gestionar' },
         { href: '/panel/actividad', texto: 'Actividad', permiso: 'actividad:ver' },
+    ];
+
+    // Enlaces de la cuenta personal: van agrupados en el menú del usuario para no saturar la barra.
+    const ENLACES_CUENTA = [
         { href: '/cuenta/sesiones', texto: 'Mis sesiones', permiso: 'cuenta:sesiones' },
         { href: '/cuenta/password', texto: 'Mi contraseña', permiso: 'cuenta:password' },
     ];
@@ -115,9 +121,18 @@
             }
         }
 
+        const etiquetaUsuario = sesion.username + ' (' + sesion.rolEtiqueta + ')';
+        const enlacesCuenta = sesion.debeCambiarPassword ? [] : ENLACES_CUENTA.filter((e) => sesion.permisos.includes(e.permiso));
+        const quien = enlacesCuenta.length
+            ? el('details', { class: 'menu-cuenta' },
+                el('summary', { text: etiquetaUsuario }),
+                el('div', { class: 'menu-cuenta-lista' },
+                    enlacesCuenta.map((e) => el('a', { href: e.href, class: window.location.pathname === e.href ? 'activo' : '', text: e.texto }))))
+            : el('span', { text: etiquetaUsuario });
+
         contenedor.appendChild(
             el('div', { class: 'derecha' },
-                el('span', { text: sesion.username + ' (' + sesion.rolEtiqueta + ')' }),
+                quien,
                 el('button', {
                     type: 'button',
                     text: 'Cerrar sesión',
@@ -215,11 +230,29 @@
     }
 
     function etiquetarTablas() {
-        document.querySelectorAll('table').forEach(etiquetarTabla);
+        document.querySelectorAll('table:not([data-etiquetada])').forEach((t) => { t.setAttribute('data-etiquetada', '1'); etiquetarTabla(t); });
     }
+
+    // Páginas que dibujan tablas después de cargar avisan con este evento.
+    document.addEventListener('tablas-nuevas', etiquetarTablas);
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', etiquetarTablas);
     else etiquetarTablas();
 
-    window.Panel = { el, api, iniciar, formatearFecha, mostrar, ocultar, copiar };
+        /* ------------------- Caducidad de links (compartido entre páginas) ------------------- */
+
+    const CADUCIDADES = [
+        [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora'], [180, '3 horas'], [360, '6 horas'],
+        [720, '12 horas'], [1440, '24 horas'], [4320, '3 días'], [10080, '7 días'],
+    ];
+
+    function etiquetaMinutos(minutos) {
+        const conocida = CADUCIDADES.find(([m]) => m === minutos);
+        if (conocida) return conocida[1];
+        if (minutos % 1440 === 0) return minutos / 1440 + ' días';
+        if (minutos % 60 === 0) return minutos / 60 + ' horas';
+        return minutos + ' minutos';
+    }
+
+    window.Panel = { el, api, iniciar, formatearFecha, mostrar, ocultar, copiar, CADUCIDADES, etiquetaMinutos };
 })();

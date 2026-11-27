@@ -47,6 +47,10 @@
         .campo-fila { display: flex; gap: 10px; }
         .campo-fila .campo { flex: 1; }
 
+        .consentimiento { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: #555; line-height: 1.4; margin: 6px 0 4px; cursor: pointer; }
+        .consentimiento input { width: 18px; height: 18px; margin-top: 2px; flex: 0 0 auto; }
+        .consentimiento a { color: #1565c0; }
+
         .btn-pagar {
             width: 100%;
             padding: 15px;
@@ -153,6 +157,13 @@
                 <label for="direccion">Dirección</label>
                 <input type="text" id="direccion" required maxlength="100">
             </div>
+
+            <label class="consentimiento">
+                <input type="checkbox" id="consentimiento" required>
+                <span>Acepto los <a href="/terminos.html" target="_blank" rel="noopener">términos y condiciones</a> y la
+                <a href="/privacidad.html" target="_blank" rel="noopener">política de privacidad</a>, y autorizo que
+                FIX Group guarde mis datos para gestionar esta compra.</span>
+            </label>
 
             <button type="submit" class="btn-pagar" id="btn-pagar">Continuar al pago</button>
         </form>

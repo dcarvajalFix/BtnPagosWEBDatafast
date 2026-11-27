@@ -56,6 +56,23 @@ for (const [nombre, tipo] of COLUMNAS_ANULACION) {
     if (!columnasExistentes.includes(nombre)) db.exec(`ALTER TABLE orders ADD COLUMN ${nombre} ${tipo}`);
 }
 
+// Migración: de dónde viene la orden (catálogo) y quién la pagó (cliente).
+// Se guarda el nombre del servicio y del sitio tal como eran al vender, para
+// que el historial no cambie si luego se renombran.
+const COLUMNAS_CATALOGO = [
+    ['servicio_id', 'INTEGER'],
+    ['sitio_id', 'INTEGER'],
+    ['servicio_nombre', 'TEXT'],
+    ['sitio_nombre', 'TEXT'],
+    ['cliente_id', 'INTEGER'],
+];
+const columnasActuales = db.pragma('table_info(orders)').map((c) => c.name);
+for (const [nombre, tipo] of COLUMNAS_CATALOGO) {
+    if (!columnasActuales.includes(nombre)) db.exec(`ALTER TABLE orders ADD COLUMN ${nombre} ${tipo}`);
+}
+db.exec('CREATE INDEX IF NOT EXISTS idx_orders_cliente ON orders(cliente_id)');
+db.exec('CREATE INDEX IF NOT EXISTS idx_orders_servicio ON orders(servicio_id)');
+
 function generarOrderId() {
     return crypto.randomBytes(16).toString('hex');
 }
@@ -79,22 +96,32 @@ function filaAOrden(fila) {
         anulacionReferencia: fila.anulacion_ref || null,
         anulacionAutorizacion: fila.anulacion_auth || null,
         anulacionMtid: fila.anulacion_mtid || null,
+        servicioId: fila.servicio_id || null,
+        sitioId: fila.sitio_id || null,
+        servicioNombre: fila.servicio_nombre || null,
+        sitioNombre: fila.sitio_nombre || null,
+        clienteId: fila.cliente_id || null,
     };
 }
 
-function crearOrden({ monto, moneda, descripcion, creadoPor = null, ttlMinutos = null }) {
+
+function crearOrden({ monto, moneda, descripcion, creadoPor = null, ttlMinutos = null, servicio = null }) {
     const orderId = generarOrderId();
     const ahora = Date.now();
     // Si quien crea el link no elige caducidad, se usa la del sistema (ORDER_TTL_MINUTES).
     const expiraEn = ahora + (ttlMinutos || config.orderTtlMinutes) * 60 * 1000;
 
     db.prepare(`
-        INSERT INTO orders (order_id, monto, moneda, descripcion, estado, checkout_id, payment_id, creado_en, expira_en, creado_por)
-        VALUES (?, ?, ?, ?, 'pendiente', NULL, NULL, ?, ?, ?)
-    `).run(orderId, monto, moneda, descripcion || '', ahora, expiraEn, creadoPor);
+        INSERT INTO orders (order_id, monto, moneda, descripcion, estado, checkout_id, payment_id, creado_en, expira_en, creado_por,
+                            servicio_id, sitio_id, servicio_nombre, sitio_nombre)
+        VALUES (?, ?, ?, ?, 'pendiente', NULL, NULL, ?, ?, ?, ?, ?, ?, ?)
+    `).run(orderId, monto, moneda, descripcion || '', ahora, expiraEn, creadoPor,
+        servicio ? servicio.id : null, servicio ? servicio.sitioId : null,
+        servicio ? servicio.nombre : null, servicio ? servicio.sitioNombre : null);
 
     return filaAOrden(db.prepare('SELECT * FROM orders WHERE order_id = ?').get(orderId));
 }
+
 
 function obtenerOrden(orderId) {
     const fila = db.prepare('SELECT * FROM orders WHERE order_id = ?').get(orderId);
@@ -116,6 +143,11 @@ function asociarCheckoutId(orderId, checkoutId) {
     if (resultado.changes === 0) return null;
     return obtenerOrden(orderId);
 }
+
+/** Liga la orden con el cliente que llegó al paso de pago. */
+function asociarCliente(orderId, clienteId) {
+    db.prepare('UPDATE orders SET cliente_id = ? WHERE order_id = ?').run(clienteId, orderId);
+} 
 
 function marcarResultado(orderId, { estado, paymentId }) {
     // Una orden anulada (o con anulación en curso) no vuelve a 'pagado' aunque
@@ -167,21 +199,19 @@ function buscarPorCheckoutId(checkoutId) {
  * NUEVO: lista órdenes para el panel de admin, con filtro opcional por
  * estado y paginación simple.
  */
-function listarOrdenes({ estado, pagina = 1, porPagina = 25 } = {}) {
+    
+function listarOrdenes({ estado, clienteId, servicioId, pagina = 1, porPagina = 25 } = {}) {
     const offset = (pagina - 1) * porPagina;
 
-    let filas, total;
-    if (estado) {
-        filas = db.prepare(`
-            SELECT * FROM orders WHERE estado = ? ORDER BY creado_en DESC LIMIT ? OFFSET ?
-        `).all(estado, porPagina, offset);
-        total = db.prepare('SELECT COUNT(*) AS c FROM orders WHERE estado = ?').get(estado).c;
-    } else {
-        filas = db.prepare(`
-            SELECT * FROM orders ORDER BY creado_en DESC LIMIT ? OFFSET ?
-        `).all(porPagina, offset);
-        total = db.prepare('SELECT COUNT(*) AS c FROM orders').get().c;
-    }
+    const condiciones = [];
+    const params = [];
+    if (estado) { condiciones.push('estado = ?'); params.push(estado); }
+    if (clienteId) { condiciones.push('cliente_id = ?'); params.push(clienteId); }
+    if (servicioId) { condiciones.push('servicio_id = ?'); params.push(servicioId); }
+    const where = condiciones.length ? 'WHERE ' + condiciones.join(' AND ') : '';
+
+    const filas = db.prepare(`SELECT * FROM orders ${where} ORDER BY creado_en DESC LIMIT ? OFFSET ?`).all(...params, porPagina, offset);
+    const total = db.prepare(`SELECT COUNT(*) AS c FROM orders ${where}`).get(...params).c;
 
     return {
         ordenes: filas.map(filaAOrden),
@@ -204,6 +234,7 @@ module.exports = {
     crearOrden,
     obtenerOrden,
     asociarCheckoutId,
+    asociarCliente,
     marcarResultado,
     buscarPorCheckoutId,
     listarOrdenes,

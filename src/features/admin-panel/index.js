@@ -28,6 +28,8 @@ function montar(app) {
     });
     app.get('/panel', auth.paginaProtegida({ permiso: 'transacciones:ver' }), enviar('panel.html'));
     app.get('/panel/nuevo-link', auth.paginaProtegida({ permiso: 'link:crear' }), enviar('nuevo-link.html'));
+    app.get('/panel/catalogo', auth.paginaProtegida({ permiso: 'catalogo:ver' }), enviar('catalogo.html'));
+    app.get('/panel/clientes', auth.paginaProtegida({ permiso: 'clientes:ver' }), enviar('clientes.html'));
     app.get('/panel/usuarios', auth.paginaProtegida({ permiso: 'usuarios:gestionar' }), enviar('usuarios.html'));
     app.get('/panel/actividad', auth.paginaProtegida({ permiso: 'actividad:ver' }), enviar('actividad.html'));
     app.get('/cuenta/sesiones', auth.paginaProtegida({ permiso: 'cuenta:sesiones' }), enviar('cuenta-sesiones.html'));

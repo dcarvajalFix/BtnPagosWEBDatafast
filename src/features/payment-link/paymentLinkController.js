@@ -17,33 +17,39 @@ const { auditar } = require('../../shared/eventos');
  * Crea un link de pago con un monto fijo. Lo usa el equipo de FixGroup
  * desde el panel (o una integración con API key), nunca el cliente final.
  */
+
 function crearLink(req, res) {
-    const { monto, moneda, descripcion, ttlMinutos } = req.body;
+    const { servicioId } = req.body;
+    let { monto, moneda, descripcion, ttlMinutos } = req.body;
+    let servicio = null;
+
+    // Link desde el catálogo: precio, descripción y caducidad salen del servicio
+    // guardado en el servidor, nunca de lo que mande el navegador.
+    if (servicioId) {
+        const catalogo = req.app.locals.catalogo;
+        if (!catalogo) {
+            return res.status(503).json({ ok: false, mensaje: 'El catálogo no está disponible en este momento' });
+        }
+        const r = catalogo.resolverParaVenta(servicioId);
+        if (!r.ok) return res.status(r.estado).json({ ok: false, mensaje: r.mensaje });
+
+        servicio = r.servicio;
+        monto = servicio.precio;
+        moneda = servicio.moneda;
+        descripcion = servicio.nombre;
+        ttlMinutos = ttlMinutos || servicio.caducidadLinkMin || null;
+    }
 
     // req.actor lo pone el módulo de autenticación (usuario o API key). Si
     // no existe, la orden queda sin creador y el flujo sigue igual.
     const creadoPor = req.actor ? req.actor.nombre : null;
-    const orden = orderStore.crearOrden({ monto, moneda, descripcion, creadoPor, ttlMinutos });
-    auditar(req, 'link_creado', { orderId: orden.orderId, monto: orden.monto, ttlMinutos: ttlMinutos || null });
-
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
-
-    res.status(201).json({
-        ok: true,
+    const orden = orderStore.crearOrden({ monto, moneda, descripcion, creadoPor, ttlMinutos, servicio });
+    auditar(req, 'link_creado', {
         orderId: orden.orderId,
-        link: `${baseUrl}/pagar/${orden.orderId}`,
         monto: orden.monto,
-        moneda: orden.moneda,
-        expiraEn: new Date(orden.expiraEn).toISOString(),
+        ttlMinutos: ttlMinutos || null,
+        servicio: servicio ? servicio.clave : null,
     });
-}function crearLink(req, res) {
-    const { monto, moneda, descripcion, ttlMinutos } = req.body;
-
-    // req.actor lo pone el módulo de autenticación (usuario o API key). Si
-    // no existe, la orden queda sin creador y el flujo sigue igual.
-    const creadoPor = req.actor ? req.actor.nombre : null;
-    const orden = orderStore.crearOrden({ monto, moneda, descripcion, creadoPor, ttlMinutos });
-    auditar(req, 'link_creado', { orderId: orden.orderId, monto: orden.monto, ttlMinutos: ttlMinutos || null });
 
     const baseUrl = `${req.protocol}://${req.get('host')}`;
 
@@ -59,9 +65,10 @@ function crearLink(req, res) {
 
 /**
  * [PÚBLICO]
- * Devuelve los datos de una orden (monto, estado) para que el checkout
- * público pueda mostrarlos SIN que el navegador los controle.
+  Devuelve los datos de una orden (monto, estado) para que el checkout
+  público pueda mostrarlos SIN que el navegador los controle.
  */
+
 function obtenerOrdenPublica(req, res) {
     const orden = orderStore.obtenerOrden(req.params.orderId);
 
@@ -86,6 +93,7 @@ function obtenerOrdenPublica(req, res) {
     });
 }
 
+
 /**
  * [PÚBLICO]
  * Crea el checkout en Datafast para una orden existente. El monto SIEMPRE
@@ -93,6 +101,7 @@ function obtenerOrdenPublica(req, res) {
  * que manda el navegador — esto es lo que cierra el hueco de "el cliente
  * decide cuánto paga".
  */
+
 async function crearCheckout(req, res, next) {
     try {
         const { orderId, cliente } = req.body;
@@ -110,7 +119,7 @@ async function crearCheckout(req, res, next) {
         const merchantTransactionId = `fixbtn_${orden.orderId}_${Date.now()}`;
 
         const respuestaDatafast = await datafastService.crearCheckout({
-            monto: orden.monto,
+            monto: orden.monto,     
             moneda: orden.moneda,
             merchantTransactionId,
             descripcion: orden.descripcion,
@@ -132,6 +141,17 @@ async function crearCheckout(req, res, next) {
 
         orderStore.asociarCheckoutId(orderId, checkoutId);
 
+                // Registrar al cliente es secundario: si falla, el pago sigue su curso.
+        try {
+            const clientes = req.app.locals.clientes;
+            if (clientes) {
+                const clienteId = clientes.registrarDesdeCheckout(cliente);
+                if (clienteId) orderStore.asociarCliente(orderId, clienteId);
+            }
+        } catch (errorCliente) {
+            console.error('[clientes] no se pudo registrar al cliente:', errorCliente.message);
+        }
+
         res.json({ ok: true, checkoutId });
     } catch (error) {
         next(error);
@@ -139,13 +159,14 @@ async function crearCheckout(req, res, next) {
 }
 
 /**
- * [PÚBLICO]
+ * [PÚBLICO]    
  * Verifica el resultado de un pago. Valida que el resourcePath tenga
  * formato correcto Y que corresponda a una orden que este servidor creó
  * (evita el IDOR: ya no se puede consultar transacciones ajenas mandando
  * cualquier resourcePath).
- */
-async function verificarPago(req, res, next) {
+*/
+
+async function verificarPago(req, res, next) {      
     try {
         const { orderId, resourcePath } = req.query;
 
@@ -162,6 +183,7 @@ async function verificarPago(req, res, next) {
         // El resourcePath tiene forma /v1/checkouts/{checkoutId}/payment:
         // confirmamos que el checkoutId dentro del path sea el mismo que
         // guardamos al crear el checkout de ESTA orden.
+
         if (!resourcePath.includes(`/v1/checkouts/${orden.checkoutId}/payment`)) {
             return res.status(403).json({ ok: false, mensaje: 'El resourcePath no corresponde a esta orden' });
         }
@@ -179,6 +201,7 @@ async function verificarPago(req, res, next) {
             mensaje: aprobado ? 'Pago aprobado' : 'Pago rechazado',
             datos: resultado,
         });
+        
     } catch (error) {
         if (error.codigo === 'RESOURCE_PATH_INVALIDO') {
             return res.status(400).json({ ok: false, mensaje: 'resourcePath inválido' });
@@ -188,8 +211,10 @@ async function verificarPago(req, res, next) {
 }
 
 const MENSAJES_ANULACION = {
+
     '700.400.200': 'Datafast indica que esta transacción ya fue anulada o que no admite más anulaciones.',
     '700.300.700': 'Datafast rechazó el reverso: la transacción ya no puede anularse.',
+        
 };
 
 /**

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Catálogo - Panel FixGroup</title>
+    <link rel="stylesheet" href="/css/panel.css">
+</head>
+<body>
+    <div id="nav"></div>
+    <main>
+        <div class="tarjeta">
+            <div class="barra" style="margin-bottom:6px">
+                <h1 style="margin:0">Catálogo</h1>
+                <button type="button" id="btnNuevoSitio" class="primario espacio oculto">+ Nuevo sitio</button>
+            </div>
+            <p class="ayuda">Un <strong>sitio</strong> es una página de FIX Group que vende algo. Cada sitio tiene sus <strong>servicios</strong>, con su precio y descripción. Al generar un link de pago eliges un servicio y el precio sale de aquí.</p>
+            <div id="mensaje" class="mensaje oculto"></div>
+            <div id="cargando" class="cargando">Cargando...</div>
+        </div>
+        <div id="sitios"></div>
+    </main>
+
+    <dialog id="dialogo">
+        <h2 id="dlgTitulo"></h2>
+        <div id="dlgCuerpo"></div>
+        <div id="dlgError" class="mensaje error oculto"></div>
+        <div class="pie">
+            <button type="button" id="dlgCancelar" class="secundario">Cancelar</button>
+            <button type="button" id="dlgConfirmar" class="primario">Confirmar</button>
+        </div>
+    </dialog>
+
+    <script src="/js/comun.js"></script>
+    <script src="/js/catalogo.js"></script>
+</body>
+</html>
