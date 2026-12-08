@@ -4,6 +4,7 @@
     const { el } = Panel;
     const $ = (id) => document.getElementById(id);
     let SERVICIOS = []; // servicios que se pueden vender, con el nombre de su sitio
+    let ultimoLink = null; // datos del último link generado, para armar el mensaje
 
     function servicioElegido() {
         return SERVICIOS.find((s) => String(s.id) === $('servicio').value) || null;
@@ -92,6 +93,8 @@
 
             const datos = await Panel.api('/api/payment/crear-link', { method: 'POST', body: cuerpo });
 
+            ultimoLink = datos;
+
             $('textoExpira').textContent = 'Link generado. Expira: ' + new Date(datos.expiraEn).toLocaleString('es-EC');
             $('linkGenerado').value = datos.link;
             $('btnAbrir').href = datos.link;
@@ -104,7 +107,18 @@
         }
     });
 
-    $('btnCopiar').addEventListener('click', (e) => Panel.copiar($('linkGenerado').value, e.currentTarget));
+    $('btnCopiar').addEventListener('click', (e) => {
+        if (!ultimoLink) return;
+        Panel.copiar(MensajeCobro.construir({
+            motivo: ultimoLink.descripcion,
+            monto: ultimoLink.monto,
+            modalidad: ultimoLink.modalidad,
+            creadoEn: ultimoLink.creadoEn,
+            expiraEn: new Date(ultimoLink.expiraEn).getTime(),
+            link: ultimoLink.link,
+        }), e.currentTarget);
+    });
+    $('btnCopiarLink').addEventListener('click', (e) => Panel.copiar($('linkGenerado').value, e.currentTarget));
 
     Panel.iniciar({ permiso: 'link:crear' }).then(() => cargarCatalogo()).catch(() => {});
 })();

@@ -60,6 +60,12 @@ function crearLink(req, res) {
         monto: orden.monto,
         moneda: orden.moneda,
         expiraEn: new Date(orden.expiraEn).toISOString(),
+        // Para armar el mensaje que se copia y manda al cliente (ver public/js/mensajeCobro.js).
+        descripcion: orden.descripcion,
+        creadoEn: orden.creadoEn,
+        modalidad: servicio
+            ? { tipo: servicio.tipoCobro, ciclos: servicio.ciclos || null }
+            : { tipo: 'unico', ciclos: null },
     });
 }
 

@@ -314,7 +314,7 @@
             $('btnNuevoSitio').classList.toggle('oculto', !puedeGestionar);
             $('cargando').classList.add('oculto');
 
-            const contenedor = $('sitios');
+            const contenedor = $('sitios'); 
             contenedor.textContent = '';
             if (datos.sitios.length === 0) {
                 contenedor.appendChild(el('div', { class: 'tarjeta' }, el('p', { class: 'sitio-vacio', text: puedeGestionar

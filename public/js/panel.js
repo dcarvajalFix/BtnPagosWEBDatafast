@@ -99,8 +99,16 @@
         }
         if (o.estado === 'pagado' && puedeAnular) {
             return el('td', { class: 'tabla-acciones' },
-                el('button', { type: 'button', class: 'peligro', text: 'Anular', onclick: () => dialogoAnular(o) })
-            );
+                el('button', { type: 'button', class: 'secundario', text: 'Copiar mensaje', onclick: (e) => Panel.copiar(MensajeCobro.construir({
+                    motivo: o.descripcion,
+                    monto: o.monto,
+                    modalidad: { tipo: 'unico' },
+                    creadoEn: o.creadoEn,
+                    expiraEn: o.expiraEn,
+                    link: url,
+                }), e.currentTarget) }),
+                el('button', { type: 'button', class: 'secundario', text: 'Solo el link', onclick: (e) => Panel.copiar(url, e.currentTarget) })
+        );
         }
         return el('td', { text: '-' });
     }
