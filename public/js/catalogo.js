@@ -207,22 +207,77 @@
         });
     }
 
+        /* ------------------------------ Botón de pago ------------------------------ */
+
+    const COLORES_BOTON = [
+        ['#1565c0', 'Azul'],
+        ['#2e7d32', 'Verde'],
+        ['#c62828', 'Rojo'],
+        ['#212121', 'Negro'],
+    ];
+
+    /** HTML listo para pegar en otra página. Todo va en línea: esa página no necesita cargar nada nuestro. */
+    function htmlBoton(url, texto, color) {
+        const estilo = 'display:inline-block;padding:12px 24px;background:' + color + ';color:#ffffff;'
+            + 'font-family:Arial,sans-serif;font-size:16px;font-weight:bold;text-decoration:none;border-radius:6px';
+        const seguro = texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return '<a href="' + url + '" rel="noopener" style="' + estilo + '">' + seguro + '</a>';
+    }
+
+    function dialogoBoton(sitio, servicio) {
+        const url = window.location.origin + '/comprar/' + sitio.clave + '/' + servicio.clave;
+        const texto = el('input', { type: 'text', maxlength: '40', value: 'Pagar $' + servicio.precio });
+        const color = el('select', null, COLORES_BOTON.map(([valor, nombre]) => el('option', { value: valor, text: nombre })));
+        const codigo = el('textarea', { rows: '5', readonly: true, style: 'width:100%;font-family:monospace;font-size:12px' });
+        const vista = el('div', { style: 'padding:16px;background:#f5f5f5;border-radius:6px;text-align:center' });
+
+        function actualizar() {
+            const t = texto.value.trim() || 'Pagar';
+            codigo.value = htmlBoton(url, t, color.value);
+            vista.textContent = '';
+            vista.appendChild(el('span', { text: t, style: 'display:inline-block;padding:12px 24px;background:' + color.value + ';color:#fff;font-weight:bold;border-radius:6px' }));
+        }
+        texto.addEventListener('input', actualizar);
+        color.addEventListener('change', actualizar);
+        actualizar();
+
+        abrirDialogo({
+            titulo: 'Botón de pago · ' + servicio.nombre,
+            textoConfirmar: 'Cerrar',
+            onConfirmar: async () => dialogo.close(),
+            cuerpo: el('div', null,
+                el('p', { class: 'ayuda', text: 'Pega este botón en la página de ' + sitio.nombre + '. Cada clic crea un pago nuevo con el precio actual del catálogo ($' + servicio.precio + '); si cambias el precio aquí, el botón no hay que tocarlo.' }),
+                campo('Texto del botón', texto),
+                campo('Color', color),
+                el('div', { class: 'campo' }, el('label', { text: 'Vista previa' }), vista),
+                el('div', { class: 'campo' }, el('label', { text: 'Código HTML' }), codigo,
+                    el('button', { type: 'button', class: 'secundario', text: 'Copiar código', onclick: (e) => Panel.copiar(codigo.value, e.currentTarget) })),
+                el('div', { class: 'campo' }, el('label', { text: 'Solo el enlace' }),
+                    el('code', { text: url, style: 'word-break:break-all' }),
+                    el('button', { type: 'button', class: 'secundario', text: 'Copiar enlace', onclick: (e) => Panel.copiar(url, e.currentTarget) }))
+            ),
+        });
+    }
+
     /* ------------------------------ Pintado ------------------------------ */
 
-    function filaServicio(sitio, s) {
+        function filaServicio(sitio, s) {
         return el('tr', null,
             el('td', null, s.nombre, el('div', { class: 'sub', text: s.clave + (s.descripcion ? ' · ' + s.descripcion : '') })),
             el('td', { text: etiquetaCobro(s) }),
             el('td', { text: etiquetaPrecio(s) }),
             el('td', { text: s.caducidadLinkMin ? Panel.etiquetaMinutos(s.caducidadLinkMin) : 'Predeterminada' }),
             el('td', null, el('span', { class: 'badge ' + (s.activo ? 'badge-activo' : 'badge-inactivo'), text: s.activo ? 'Activo' : 'Inactivo' })),
-            puedeGestionar
-                ? el('td', { class: 'acciones' },
-                    el('button', { type: 'button', class: 'secundario', text: 'Editar', onclick: () => dialogoServicio(sitio, s) }),
-                    s.activo
+            el('td', { class: 'acciones' },
+                s.tipoCobro === 'unico' && s.activo
+                    ? el('button', { type: 'button', class: 'secundario', text: 'Botón de pago', onclick: () => dialogoBoton(sitio, s) })
+                    : null,
+                puedeGestionar ? el('button', { type: 'button', class: 'secundario', text: 'Editar', onclick: () => dialogoServicio(sitio, s) }) : null,
+                puedeGestionar
+                    ? (s.activo
                         ? el('button', { type: 'button', class: 'peligro', text: 'Desactivar', onclick: () => dialogoActivoServicio(s, false) })
                         : el('button', { type: 'button', class: 'secundario', text: 'Activar', onclick: () => dialogoActivoServicio(s, true) }))
-                : null
+                    : null)
         );
     }
 
@@ -246,13 +301,11 @@
             ? el('p', { class: 'sitio-vacio', text: 'Este sitio todavía no tiene servicios.' })
             : el('div', { class: 'tabla-scroll' }, el('table', null,
                 el('thead', null, el('tr', null,
-                    ['Servicio', 'Cobro', 'Precio', 'Caducidad del link', 'Estado', puestoAcciones()].filter(Boolean).map((t) => el('th', { text: t })))),
+                    ['Servicio', 'Cobro', 'Precio', 'Caducidad del link', 'Estado', 'Acciones'].map((t) => el('th', { text: t })))),
                 el('tbody', null, sitio.servicios.map((s) => filaServicio(sitio, s)))));
 
         return el('div', { class: 'tarjeta' }, cabecera, cuerpo);
     }
-
-    const puestoAcciones = () => (puedeGestionar ? 'Acciones' : null);
 
     async function cargar() {
         try {

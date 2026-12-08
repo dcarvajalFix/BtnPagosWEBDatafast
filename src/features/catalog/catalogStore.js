@@ -164,12 +164,22 @@ function cambiarActivoServicio(id, activo) {
     return { ok: true, servicio: obtenerServicio(id) };
 }
 
-/**
- * Lo que usa el módulo de pagos para generar un link desde el catálogo.
- * Devuelve el servicio listo para cobrar o un error con su estado HTTP.
- */
+
 function resolverParaVenta(servicioId) {
-    const servicio = obtenerServicio(servicioId);
+    return validarVendible(obtenerServicio(servicioId));
+}
+
+/** Igual que resolverParaVenta, pero por las claves públicas que van en el botón de pago. */
+function resolverPorClaves(sitioClave, servicioClave) {
+    const fila = db.prepare(`
+        SELECT v.* FROM servicios v
+        JOIN sitios s ON s.id = v.sitio_id
+        WHERE s.clave = ? AND v.clave = ?
+    `).get(String(sitioClave), String(servicioClave));
+    return validarVendible(filaAServicio(fila));
+}
+
+function validarVendible(servicio) {
     if (!servicio) return { ok: false, estado: 404, mensaje: 'El servicio no existe' };
 
     const sitio = obtenerSitio(servicio.sitioId);
@@ -194,4 +204,5 @@ module.exports = {
     actualizarServicio,
     cambiarActivoServicio,
     resolverParaVenta,
+    resolverPorClaves,
 };

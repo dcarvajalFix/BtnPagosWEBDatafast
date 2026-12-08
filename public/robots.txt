@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /comprar/
+Disallow: /pagar/
+Disallow: /resultado/
+Disallow: /api/

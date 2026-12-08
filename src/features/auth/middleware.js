@@ -65,7 +65,7 @@ const requireSession = exigirSesion({ permitirCambioPendiente: false });
 /** Sesión válida aunque deba cambiar la contraseña (para /sesion y /password). */
 const requireSessionSinCambio = exigirSesion({ permitirCambioPendiente: true });
 
-function requirePermiso(permiso) {
+function requirePermiso(permiso) {  
     return (req, res, next) => {
         requireSession(req, res, (err) => {
             if (err) return next(err);
@@ -103,7 +103,7 @@ function sesionOApiKey(permiso) {
 }
 
 /**
- * Para páginas HTML: redirige en vez de responder JSON.
+ * Para páginas HTML: redirige en vez de responder JSON.    
  *  - sin sesión            -> /login
  *  - debe cambiar password -> /cuenta/password
  *  - sin el permiso pedido -> /panel

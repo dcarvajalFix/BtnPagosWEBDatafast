@@ -21,9 +21,9 @@ app.locals.eventos = crearBus();
 // Confiar en el proxy de Plesk/nginx para que req.ip sea la IP real del
 // cliente (Datafast exige customer.ip real, no la del servidor).
 app.set('trust proxy', 1);
-
+                                
 /*
-  HEADERS DE SEGURIDAD (A05 - Security Misconfiguration)
+  HEADERS DE SEGURIDAD (A05 - Security Misconfiguration)    
   Antes no había ninguno: sin CSP, sin X-Frame-Options, sin HSTS.
   El widget de Datafast se carga desde un script externo, así que la CSP
   necesita permitir explícitamente ese dominio.

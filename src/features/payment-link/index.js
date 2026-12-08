@@ -9,6 +9,8 @@
 
 const path = require('path');
 const crearRouter = require('./paymentLinkRoutes');
+const { limiteComprar } = require('./limiteComprar');
+const botonController = require('./botonController');
 const requireApiKey = require('../../core/middleware/apiKeyAuth');
 
 function montar(app) {
@@ -25,9 +27,12 @@ function montar(app) {
         res.sendFile(path.join(__dirname, '../../../public/checkout.html'));
     });
 
+    // Botón de pago para otras páginas de FIX Group (ver botonController.js).
+    app.get('/comprar/:sitio/:servicio', limiteComprar, botonController.comprar);
+
     app.get('/resultado/:orderId', (req, res) => {
         res.sendFile(path.join(__dirname, '../../../public/resultado.html'));
     });
 }
-
+    
 module.exports = { montar };
